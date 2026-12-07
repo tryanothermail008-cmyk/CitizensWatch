@@ -1,0 +1,5 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const {createPreviewAuth}=require('../lib/preview-auth');
+const code='test-only-invitation-code-0123456789abcdef';
+test('missing or weak configuration fails closed',()=>{assert.equal(createPreviewAuth('').configured,false);assert.equal(createPreviewAuth('short').authenticate('ip','short'),false)});
+test('invite issues an opaque session that can be revoked',()=>{const auth=createPreviewAuth(code);assert.equal(auth.authenticate('ip','wrong'),false);const token=auth.authenticate('ip',code);assert.ok(token);assert.notEqual(token,code);assert.equal(auth.verify(token),true);auth.logout(token);assert.equal(auth.verify(token),false)});
+test('sessions expire and failed attempts are limited',()=>{let time=0;const auth=createPreviewAuth(code,{now:()=>time});const token=auth.authenticate('ip',code);for(let i=0;i<10;i++)assert.equal(auth.authenticate('other','wrong'),false);assert.equal(auth.authenticate('other',code),false);time+=15*60*1000;assert.ok(auth.authenticate('other',code));time+=8*60*60*1000;assert.equal(auth.verify(token),false)});

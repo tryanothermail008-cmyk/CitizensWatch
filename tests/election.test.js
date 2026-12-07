@@ -1,0 +1,11 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {validateFigures,turnout,compareFields,modelAgreement} = require('../lib/election');
+test('flags each arithmetic check',()=>assert.deepEqual(validateFigures({registered:90,accredited:100,valid:95,rejected:10,partyScores:{a:20,b:30}}),['party_scores_do_not_add_to_valid','votes_cast_exceed_accredited','accredited_exceeds_registered']));
+test('unknowns are not guessed and incomplete parties do not produce a sum check',()=>assert.deepEqual(validateFigures({registered:100,accredited:null,valid:40,rejected:null,partyScores:{a:20,b:null}}),[]));
+test('invalid figures are rejected',()=>assert.throws(()=>validateFigures({valid:-1})));
+test('turnout includes only fully read units',()=>assert.deepEqual(turnout([{read:true,registered:100,valid:40,rejected:2},{read:false,registered:100,valid:90,rejected:0},{read:true,registered:50,valid:null,rejected:1}]),{percent:42,covered:1,registered:100,votesCast:42}));
+test('turnout with no eligible units is unknown',()=>assert.equal(turnout([]).percent,null));
+test('different requires human confirmation',()=>{assert.equal(compareFields({valid:1},{valid:2}),'Unclear');assert.equal(compareFields({valid:1},{valid:2},true),'Different')});
+test('missing and unreadable sheets are never a match',()=>{assert.equal(compareFields(null,{}),'Waiting');assert.equal(compareFields({valid:null},{valid:1}),'Unclear');assert.equal(compareFields({},{}),'Unclear');assert.equal(compareFields({valid:1},{valid:1}),'Match')});
+test('two models must independently agree exactly',()=>{assert.deepEqual(modelAgreement({model:'a',fields:{valid:4,rejected:1}},{model:'b',fields:{valid:4,rejected:2}}),{fields:{valid:4,rejected:null},review:['rejected']});assert.throws(()=>modelAgreement({model:'a'},{model:'a'}))});

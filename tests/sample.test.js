@@ -1,0 +1,2 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const {sampleWorkflow}=require('../lib/sample');
+test('worked example routes unreadable disagreement to review without changing IReV',()=>{const s=sampleWorkflow();assert.equal(s.sample,true);assert.equal(s.citizen.fields.rejected,null);assert.equal(s.citizen.state,'Under review');assert.equal(s.irev.fields.rejected,5);assert.equal(s.comparison.status,'Unclear');assert.match(s.notice,/Only INEC/)});
